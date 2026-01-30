@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>AES-GCM Go Compatible</title>
+    <style>
+        body {
+            background: #0f172a;
+            font-family: Arial;
+            color: #e5e7eb;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .box {
+            background: #020617;
+            padding: 20px;
+            border-radius: 10px;
+            width: 480px;
+        }
+
+        input,
+        textarea,
+        button {
+            width: 100%;
+            margin-top: 8px;
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+        }
+
+        textarea {
+            height: 80px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="box">
+        <h3>AES-GCM (Go Compatible)</h3>
+
+        <label>Encrypted Salt (enc_salt)</label>
+        <input id="encSalt">
+
+        <label>Input</label>
+        <textarea id="input"></textarea>
+
+        <button onclick="encrypt()">Encrypt</button>
+        <button onclick="decrypt()">Decrypt</button>
+
+        <label>Output</label>
+        <textarea id="output"></textarea>
+    </div>
+
+    <script>
+        const enc = new TextEncoder();
+        const dec = new TextDecoder();
+
+        function reverse(str) {
+            return str.split("").reverse().join("");
+        }
+
+        // === REPLIKA GetSalt() Go ===
+        function getSalt() {
+            const encSalt = document.getElementById("encSalt").value;
+
+            const decoded1 = atob(encSalt);
+            const reversed = reverse(decoded1);
+            const decoded2 = atob(reversed);
+
+            const json = JSON.parse(decoded2);
+            return json.check;
+        }
+
+        function bufToHex(buffer) {
+            return [...new Uint8Array(buffer)]
+                .map(b => b.toString(16).padStart(2, "0"))
+                .join("");
+        }
+
+        function hexToBuf(hex) {
+            return new Uint8Array(
+                hex.match(/.{1,2}/g).map(b => parseInt(b, 16))
+            );
+        }
+
+        async function getKey() {
+            const salt = getSalt();
+            return crypto.subtle.importKey(
+                "raw",
+                enc.encode(salt),
+                "AES-GCM",
+                false,
+                ["encrypt", "decrypt"]
+            );
+        }
+
+        // === ENCRYPT (nonce + ciphertext → hex) ===
+        async function encrypt() {
+            const text = document.getElementById("input").value;
+            const key = await getKey();
+
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+
+            const cipher = await crypto.subtle.encrypt(
+                { name: "AES-GCM", iv },
+                key,
+                enc.encode(text)
+            );
+
+            const combined = new Uint8Array(iv.length + cipher.byteLength);
+            combined.set(iv, 0);
+            combined.set(new Uint8Array(cipher), iv.length);
+
+            document.getElementById("output").value = bufToHex(combined);
+        }
+
+        // === DECRYPT ===
+        async function decrypt() {
+            try {
+                const hex = document.getElementById("input").value;
+                const data = hexToBuf(hex);
+                const key = await getKey();
+
+                const iv = data.slice(0, 12);
+                const ciphertext = data.slice(12);
+
+                const plain = await crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv },
+                    key,
+                    ciphertext
+                );
+
+                document.getElementById("output").value =
+                    dec.decode(plain);
+            } catch {
+                alert("Decrypt gagal (salt / data salah)");
+            }
+        }
+    </script>
+
+</body>
+
+</html>
