@@ -1,70 +1,131 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-    <meta charset="UTF-8">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AES-GCM Go Compatible</title>
+
     <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
-            background: #0f172a;
-            font-family: Arial;
-            color: #e5e7eb;
+            font-family: Arial, sans-serif;
+            height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            background: radial-gradient(circle at top, #1e293b, #020617);
+            color: #e5e7eb;
         }
 
-        .box {
-            background: #020617;
-            padding: 20px;
-            border-radius: 10px;
-            width: 480px;
+        .card {
+            width: 420px;
+            padding: 24px;
+            border-radius: 16px;
+            background: rgba(2, 6, 23, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 18px;
+            font-size: 18px;
+            color: #60a5fa;
+        }
+
+        label {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 12px;
+            display: block;
         }
 
         input,
-        textarea,
-        button {
+        textarea {
             width: 100%;
-            margin-top: 8px;
-            padding: 10px;
-            border-radius: 6px;
-            border: none;
+            margin-top: 6px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: #0f172a;
+            color: #e5e7eb;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        input:focus,
+        textarea:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
         }
 
         textarea {
-            height: 80px;
+            height: 90px;
+            resize: none;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
         }
 
         button {
-            background: #2563eb;
-            color: white;
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
             font-weight: bold;
             cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .encrypt {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .decrypt {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: white;
         }
 
         button:hover {
-            background: #1d4ed8;
+            transform: translateY(-2px);
+            opacity: 0.95;
+        }
+
+        .output {
+            margin-top: 10px;
         }
     </style>
 </head>
 
 <body>
 
-    <div class="box">
-        <h3>AES-GCM (Go Compatible)</h3>
+    <div class="card">
+        <h2>AES-GCM (Go Compatible)</h2>
 
-        <label>Encrypted Salt (enc_salt)</label>
-        <input id="encSalt">
+        <label>Salt (enc_salt)</label>
+        <input id="encSalt" placeholder="enc_salt..." />
 
         <label>Input</label>
-        <textarea id="input"></textarea>
+        <textarea id="input" placeholder="text"></textarea>
 
-        <button onclick="encrypt()">Encrypt</button>
-        <button onclick="decrypt()">Decrypt</button>
+        <div class="btn-group">
+            <button class="encrypt" onclick="encrypt()">Encrypt</button>
+            <button class="decrypt" onclick="decrypt()">Decrypt</button>
+        </div>
 
         <label>Output</label>
-        <textarea id="output"></textarea>
+        <textarea id="output" class="output" readonly></textarea>
     </div>
 
     <script>
@@ -75,7 +136,6 @@
             return str.split("").reverse().join("");
         }
 
-        // === REPLIKA GetSalt() Go ===
         function getSalt() {
             const encSalt = document.getElementById("encSalt").value;
 
@@ -110,7 +170,6 @@
             );
         }
 
-        // === ENCRYPT (nonce + ciphertext → hex) ===
         async function encrypt() {
             const text = document.getElementById("input").value;
             const key = await getKey();
@@ -130,7 +189,6 @@
             document.getElementById("output").value = bufToHex(combined);
         }
 
-        // === DECRYPT ===
         async function decrypt() {
             try {
                 const hex = document.getElementById("input").value;
@@ -146,9 +204,8 @@
                     ciphertext
                 );
 
-                document.getElementById("output").value =
-                    dec.decode(plain);
-            } catch {
+                document.getElementById("output").value = dec.decode(plain);
+            } catch (e) {
                 alert("Decrypt gagal (salt / data salah)");
             }
         }
