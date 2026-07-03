@@ -97,7 +97,24 @@
             color: white;
         }
 
-        button:hover {
+        .copy {
+            background: linear-gradient(135deg, #64748b, #475569);
+            color: white;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        /* Gaya visual saat tombol dimatikan */
+        button:disabled {
+            background: #1e293b;
+            color: #64748b;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: not-allowed;
+            transform: none !important;
+            opacity: 0.6;
+        }
+
+        button:hover:not(:disabled) {
             transform: translateY(-2px);
             opacity: 0.95;
         }
@@ -126,6 +143,8 @@
 
         <label>Output</label>
         <textarea id="output" class="output" readonly></textarea>
+
+        <button id="copyBtn" class="copy" onclick="copyText()" disabled>Copy</button>
     </div>
 
     <script>
@@ -170,23 +189,36 @@
             );
         }
 
+        function toggleCopyButton(text) {
+            const copyBtn = document.getElementById("copyBtn");
+            copyBtn.disabled = !text || text.trim() === "";
+        }
+
         async function encrypt() {
-            const text = document.getElementById("input").value;
-            const key = await getKey();
+            try {
+                const text = document.getElementById("input").value;
+                const key = await getKey();
 
-            const iv = crypto.getRandomValues(new Uint8Array(12));
+                const iv = crypto.getRandomValues(new Uint8Array(12));
 
-            const cipher = await crypto.subtle.encrypt(
-                { name: "AES-GCM", iv },
-                key,
-                enc.encode(text)
-            );
+                const cipher = await crypto.subtle.encrypt(
+                    { name: "AES-GCM", iv },
+                    key,
+                    enc.encode(text)
+                );
 
-            const combined = new Uint8Array(iv.length + cipher.byteLength);
-            combined.set(iv, 0);
-            combined.set(new Uint8Array(cipher), iv.length);
+                const combined = new Uint8Array(iv.length + cipher.byteLength);
+                combined.set(iv, 0);
+                combined.set(new Uint8Array(cipher), iv.length);
 
-            document.getElementById("output").value = bufToHex(combined);
+                const result = bufToHex(combined);
+                document.getElementById("output").value = result;
+                toggleCopyButton(result);
+            } catch (e) {
+                alert("Encrypt gagal (salt bermasalah)");
+                document.getElementById("output").value = "";
+                toggleCopyButton("");
+            }
         }
 
         async function decrypt() {
@@ -204,10 +236,31 @@
                     ciphertext
                 );
 
-                document.getElementById("output").value = dec.decode(plain);
+                const result = dec.decode(plain);
+                document.getElementById("output").value = result;
+                toggleCopyButton(result);
             } catch (e) {
                 alert("Decrypt gagal (salt / data salah)");
+                document.getElementById("output").value = "";
+                toggleCopyButton("");
             }
+        }
+
+        function copyText() {
+            const outputText = document.getElementById("output");
+
+            if (!outputText.value) return;
+
+            outputText.select();
+            outputText.setSelectionRange(0, 99999);
+
+            navigator.clipboard.writeText(outputText.value)
+                .then(() => {
+                    alert("Teks berhasil disalin ke clipboard!");
+                })
+                .catch(() => {
+                    alert("Gagal menyalin teks.");
+                });
         }
     </script>
 
